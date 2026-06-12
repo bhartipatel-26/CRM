@@ -1,0 +1,291 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+
+@model IEnumerable<Todo>
+
+@{
+    var pendingTodos = Model.Where(t => !t.IsCompleted);
+    var completedTodos = Model.Where(t => t.IsCompleted);
+
+    var pendingCount = pendingTodos.Count();
+    var completedCount = completedTodos.Count();
+}
+
+
+<style>
+    .todo-card {
+        border-radius: 12px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.05);
+        margin-bottom: 15px;
+        padding: 15px 20px;
+    }
+
+    .todo-date {
+        font-size: 0.9rem;
+        color: #888;
+        margin-bottom: 5px;
+    }
+
+    .todo-text {
+        font-size: 1.1rem;
+        font-weight: 500;
+        margin-bottom: 10px;
+    }
+
+    .btn-outline-success {
+        border-color: #28a745;
+        color: #28a745;
+    }
+
+    .btn-outline-danger {
+        border-color: #dc3545;
+        color: #dc3545;
+    }
+
+    .btn-outline-success:hover {
+        background-color: #28a745;
+        color: white;
+    }
+
+    .btn-outline-danger:hover {
+        background-color: #dc3545;
+        color: white;
+    }
+
+    .tabs .nav-link.active {
+        background-color: #4a53f3;
+        color: white;
+    }
+
+    .tabs .nav-link {
+        border-radius: 0.5rem;
+        margin-right: 5px;
+        font-weight: 500;
+    }
+
+    .add-todo-box {
+        margin-top: 30px;
+        display: flex;
+        gap: 10px;
+    }
+
+        .add-todo-box input {
+            flex-grow: 1;
+        }
+
+    .container {
+        max-width: 940px;
+    }
+
+</style>
+<div class="container py-50">
+
+    @*  <h2 class="mb-4">📝 Todo Dashboard</h2> *@
+    <h2 class="mb-4">📝Dashboard</h2>
+
+    <!-- ✅ Card placed directly after heading -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center text-white employee-gradient">
+                <div class="card-body">
+                    <h5 class="card-title">👥 Employees</h5>
+                    <h2 class="display-4">@ViewBag.EmployeeCount</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center text-white  customer-gradient">
+                <div class="card-body">
+                    <h5 class="card-title">🧑‍💼 Customers</h5>
+                    <h2 class="display-4">@ViewBag.CustomerCount</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center text-white urgent-gradient">
+                <div class="card-body">
+                    <h5 class="card-title">🔥 Urgent Tasks</h5>
+                    <h2 class="display-4">3</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm text-center text-white progress-gradient">
+                <div class="card-body">
+                    <h5 class="card-title">📈 Progress</h5>
+
+                    <h2 class="display-4">hi</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- chart summery-->
+    <div class="row mb-5">
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">📊 Tasks Summary</h5>
+                    <div style="height: 300px;">
+                        <canvas id="taskChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title">📊 Weekly Trend</h5>
+                    <div style="height: 300px;">
+                        <canvas id="weekChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📅 Calendar Section -->
+    <div class="card shadow-sm mb-5 border border-primary rounded" style="overflow: hidden;">
+        <div class="card-body" style="overflow: hidden;">
+            <h5 class="card-title">📅 Calendar</h5>
+            <div id="calendar" class="custom-calendar-border" style="overflow: hidden;"></div>
+        </div>
+    </div>
+
+
+    <!-- Tabs -->
+    <ul class="nav nav-tabs tabs mb-4" id="todoTabs">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#pending">Pending</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#completed">Completed</a>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+
+        <!-- Pending Todos -->
+        <div class="tab-pane fade show active" id="pending">
+            @if (!pendingTodos.Any())
+            {
+                <div class="alert alert-info">No pending tasks.</div>
+            }
+            else
+            {
+                @foreach (var todo in pendingTodos)
+                {
+                    <div class="todo-card bg-white">
+                        <div class="todo-date">@todo.CreatedAt?.ToString("MMMM-dd-yyyy, HH:mm")</div>
+                        <div class="todo-text">@todo.Text</div>
+                        <div class="d-flex gap-2">
+                            <form asp-controller="Home" asp-action="MarkCompleted" method="post">
+                                <input type="hidden" name="id" value="@todo.id" />
+                                <button type="submit" class="btn btn-outline-success btn-sm">
+                                    ✅ Mark as Completed
+                                </button>
+                            </form>
+
+                            <form asp-controller="Home" asp-action="Delete" method="post">
+                                <input type="hidden" name="id" value="@todo.id" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    🗑 Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+
+
+        <!-- Completed Todos -->
+        <div class="tab-pane fade" id="completed">
+            @if (!completedTodos.Any())
+            {
+                <div class="alert alert-info">No completed tasks.</div>
+            }
+            else
+            {
+                @foreach (var todo in completedTodos)
+                {
+                    <div class="todo-card bg-white border border-success">
+                        <div class="todo-date">@todo.CompletedAt?.ToString("MMMM-dd-yyyy, HH:mm")</div>
+                        <div class="todo-text text-decoration-line-through text-muted">@todo.Text</div>
+                        <form asp-controller="Home" asp-action="Delete" method="post">
+                            <input type="hidden" name="id" value="@todo.id" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">🗑 Delete</button>
+                        </form>
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <!-- Add Todo Form -->
+    <form asp-controller="Home" asp-action="Add" method="post" class="add-todo-box">
+        <input type="text" name="Text" class="form-control" placeholder="Enter new task..." required />
+        <button type="submit" class="btn btn-primary">+ Add Todo</button>
+    </form>
+</div>
+
+
+@section Scripts {
+    <script>
+        // First Donut Chart - Tasks Summary
+        const taskChart = new Chart(document.getElementById('taskChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Pending', 'Completed'],
+                datasets: [{
+                    label: 'Tasks',
+                    data: [@pendingCount, @completedCount],
+                    backgroundColor: ['#ffc107', '#198754'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+        // Second Donut Chart - Weekly Trend (Example Data)
+        const weekChart = new Chart(document.getElementById('weekChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Created Tasks',
+                    data: [3, 2, 5, 1, 0, 4, 2], // Replace with real weekly data if needed
+                    backgroundColor: [
+                        '#0d6efd', '#6610f2', '#6f42c1',
+                        '#d63384', '#fd7e14', '#20c997', '#198754'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false
+            }
+        });
+
+
+            // calender
+                   document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                height: 'auto', // 👈 prevent internal scroll
+                contentHeight: 'auto'
+            });
+            calendar.render();
+        });
+    </script>
+}

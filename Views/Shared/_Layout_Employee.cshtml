@@ -1,0 +1,467 @@
+﻿@* @{
+	var controllerName = ViewContext.RouteData.Values["controller"]?.ToString();
+	var actionName = ViewContext.RouteData.Values["action"]?.ToString();
+	var isIndexPage = (controllerName == "Home" && actionName == "Index");
+	var isAuthenticated = User.Identity.IsAuthenticated;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/CRM.styles.css" asp-append-version="true" />
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+	<style>
+		body {
+			font-family: 'Segoe UI', sans-serif;
+			background-color: #f8f9fa;
+		}
+
+		.sidebar {
+			background-color: #1E90FF;
+			height: 100vh;
+		}
+
+			.sidebar .list-group-item {
+				background-color: #00BFFF;
+				border: none;
+				font-weight: 500;
+			}
+
+				.sidebar .list-group-item a {
+					color: #000;
+					text-decoration: none;
+					transition: color 0.2s;
+				}
+
+					.sidebar .list-group-item a:hover {
+						color: #0d6efd;
+						font-weight: 600;
+					}
+
+		.navbar {
+			background-color: #0d6efd;
+		}
+
+			.navbar .dropdown-menu {
+				border-radius: 0.5rem;
+				box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+			}
+	</style>
+</head>
+<body style="margin: 0; padding: 0; height: 100vh; overflow: hidden;">
+	
+	<div class="container-fluid">
+		<div class="row" style="height: 100vh;">
+			<!-- Fixed Sidebar -->
+			<div class="col-md-2 bg-dark text-white p-0" style="position: fixed; top: 0; bottom: 0; left: 0; overflow-y: auto;">
+				<div class="p-3 text-center bg-warning">
+					<h5 class="text-dark">CRM</h5>
+				</div>
+
+				<ul class="nav flex-column pt-0 px-2">
+					
+					<li class="nav-item py-1 "><a class="nav-link text-white" href="/Employee/EmployeeDashboard"><i class="bi bi-house-door"></i> Dashboard</a></li>
+					<li class="nav-item py-1 "><a class="nav-link text-white" href="/Customer/Customer"><i class="bi bi-person"></i> Customers</a></li>
+					<li class="nav-item py-1 "><a class="nav-link text-white" href="/Letter/Index"><i class="bi bi-envelope"></i>Letter</a></li>
+				</ul>
+			</div>
+
+			<!-- Scrollable Content Area -->
+			<div class="col-md-10 offset-md-2 d-flex flex-column" style="height: 100vh; overflow-y: auto;">
+				<!-- Top Navbar -->
+				<nav class="navbar navbar-expand-lg px-3 bg-warning">
+					<button id="sidebarToggle" class="btn btn-dark me-3">
+						<i class="bi bi-list"></i>
+					</button>
+					<div class="ms-auto">
+						<div class="dropdown bg-dark">
+							<button class="btn btn-secondary dropdown-toggle bg-dark text-white" type="button" id="dropdownMenuButton"
+									data-bs-toggle="dropdown" aria-expanded="false">
+								<i class="bi bi-person-circle me-1"></i> @User?.Identity?.Name
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end bg-warning text-black text-center p-2" aria-labelledby="dropdownMenuButton">
+								<li>
+									<a class="dropdown-item text-black text-center" href="/Authorize/AddProfile">
+										<i class="bi bi-plus-square d-block"></i>
+										<small>ADDPROFILE</small>
+									</a>
+								</li>
+								<li>
+									<div class="dropdown-item text-black text-center">
+										<i class="bi bi-person-badge d-block"></i>
+										<small>@User?.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value</small>
+									</div>
+								</li>
+								<li>
+									<a type="button" class="dropdown-item text-black text-center" href="/Authorize/Logout">
+										<i class="bi bi-box-arrow-right d-block"></i>
+										<small>LOGOUT</small>
+									</a>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</nav>
+
+				<!-- Main Dynamic Content Area -->
+				<main class="p-3 flex-grow-1">
+					<div id="contentArea">
+						@RenderBody()
+					</div>
+				</main>
+			</div>
+		</div>
+	</div>
+
+	<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+	<script src="~/lib/jquery/dist/jquery.min.js"></script>
+	<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+	<script src="https://cdn.ckeditor.com/4.22.1/standard/ckeditor.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script>
+		
+			   document.addEventListener("DOMContentLoaded", function () {
+			   const sidebar = document.getElementById('sidebar');
+			   const mainContent = document.getElementById('mainContent');
+			   const toggleBtn = document.getElementById('sidebarToggle');
+
+			   if (!sidebar || !mainContent || !toggleBtn) {
+			   console.error("Sidebar, main content, or toggle button not found!");
+			   return;
+			   }
+
+			   toggleBtn.addEventListener('click', function () {
+			   if (sidebar.style.display === 'none') {
+			   sidebar.style.display = 'block';
+			   mainContent.classList.add('offset-md-2');
+			   mainContent.classList.remove('col-md-12');
+			   mainContent.classList.add('col-md-10');
+			   } else {
+			   sidebar.style.display = 'none';
+			   mainContent.classList.remove('offset-md-2');
+			   mainContent.classList.remove('col-md-10');
+			   mainContent.classList.add('col-md-12');
+			   }
+			   });
+			   });
+	</script>
+	@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+
+ *@
+@* @{
+	var controllerName = ViewContext.RouteData.Values["controller"]?.ToString();
+	var actionName = ViewContext.RouteData.Values["action"]?.ToString();
+	var isIndexPage = (controllerName == "Home" && actionName == "Index");
+	var isAuthenticated = User.Identity.IsAuthenticated;
+} *@
+@using CRM.Data
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext _context
+
+
+@{
+	var currentUser = await UserManager.GetUserAsync(User);
+	var roles = currentUser != null ? await UserManager.GetRolesAsync(currentUser) : new List<string>();
+	var userRole = roles.FirstOrDefault() ?? "";
+	string companyName = "No Company";
+
+	if (currentUser?.CompanyId != null)
+	{
+		var company = _context.Companys.FirstOrDefault(c => c.Id == currentUser.CompanyId);
+		if (company != null)
+		{
+			companyName = company.CompanyName ?? "No Company";  // adjust property if it's different
+		}
+	}
+
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+	<link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+	<link rel="stylesheet" href="~/CRM.styles.css" asp-append-version="true" />
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css" />
+	<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" />
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+	<style>
+		body {
+			font-family: 'Segoe UI', sans-serif;
+			background-color: #f8f9fa;
+		}
+
+		.sidebar {
+			background-color: #1E90FF;
+			height: 100vh;
+		}
+
+			.sidebar .list-group-item {
+				background-color: #00BFFF;
+				border: none;
+				font-weight: 500;
+			}
+
+				.sidebar .list-group-item a {
+					color: #000;
+					text-decoration: none;
+					transition: color 0.2s;
+				}
+
+					.sidebar .list-group-item a:hover {
+						color: #0d6efd;
+						font-weight: 600;
+					}
+
+		.navbar {
+			background-color: #0d6efd;
+		}
+
+			.navbar .dropdown-menu {
+				border-radius: 0.5rem;
+				box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+			}
+	</style>
+</head>
+<body style="margin: 0; padding: 0; height: 100vh; overflow: hidden;">
+	<div class="container-fluid">
+		<div class="row" style="height: 100vh;">
+			<!-- Fixed Sidebar -->
+			<div id="sidebar" class="col-md-2 bg-dark text-white p-0" style="position: fixed; top: 0; bottom: 0; left: 0; overflow-y: auto;">
+				<div class="p-0 text-center bg-warning">
+					<h5 class="text-dark">UNICOAT</h5>
+					<h5 class="text-dark">@companyName</h5>
+				</div>
+
+				<ul class="nav flex-column pt-0 px-2">
+					<li class="nav-item py-1 employee"><a class="nav-link text-white" href="/Employee/EmployeeDashboard"><i class="bi bi-house-door"></i> Dashboard</a></li>
+					<li class="nav-item py-1 supervisor user"><a class="nav-link text-white" href="/Home/Index"><i class="bi bi-house-door"></i> Dashboard</a></li>
+					<li class="nav-item py-1 supervisor user"><a class="nav-link text-white" href="/Employee/Employee"><i class="bi bi-people"></i> Employees</a></li>
+					<li class="nav-item py-1 supervisor employee user"><a class="nav-link text-white" href="/Customer/Customer"><i class="bi bi-person"></i> Customers</a></li>
+					<li class="nav-item py-1 user"><a class="nav-link text-white" href="#" id="loadCompany"><i class="bi bi-building"></i> Company</a></li>
+					<li class="nav-item py-1 supervisor employee user"><a class="nav-link text-white" href="/Letter/Index"><i class="bi bi-envelope"></i> Letters</a></li>
+					<li class="nav-item py-1 user"><a class="nav-link text-white" href="#"><i class="bi bi-calendar"></i> Calendar</a></li>
+
+				</ul>
+
+			</div>
+
+			<!-- Scrollable Content Area -->
+			<div id="mainContent" class="col-md-10 offset-md-2 d-flex flex-column" style="height: 100vh; overflow-y: auto;">
+				<!-- Top Navbar -->
+				<nav class="navbar navbar-expand-lg px-3 bg-warning">
+					<button id="sidebarToggle" class="btn btn-dark me-3">
+						<i class="bi bi-list"></i>
+					</button>
+					<div class="ms-auto">
+						<div class="dropdown bg-dark">
+							<button class="btn btn-secondary dropdown-toggle bg-dark text-white" type="button" id="dropdownMenuButton"
+									data-bs-toggle="dropdown" aria-expanded="false">
+								<i class="bi bi-person-circle me-1"></i> @User?.Identity?.Name
+							</button>
+							<ul class="dropdown-menu dropdown-menu-end bg-warning text-black text-center p-2" aria-labelledby="dropdownMenuButton">
+								<li>
+									<a class="dropdown-item text-black text-center" href="/Authorize/AddProfile">
+										<i class="bi bi-plus-square d-block"></i>
+										<small>ADDPROFILE</small>
+									</a>
+								</li>
+								<li>
+									<div class="dropdown-item text-black text-center">
+										<i class="bi bi-person-badge d-block"></i>
+										<small>@User?.Claims.FirstOrDefault(c => c.Type == System.Security.Claims.ClaimTypes.Role)?.Value</small>
+									</div>
+								</li>
+								<li>
+									<a type="button" class="dropdown-item text-black text-center" href="/Authorize/Logout">
+										<i class="bi bi-box-arrow-right d-block"></i>
+										<small>LOGOUT</small>
+									</a>
+								</li>
+							</ul>
+						</div>
+					</div>
+				</nav>
+
+				<!-- Main Dynamic Content Area -->
+				<main class="p-3 flex-grow-1">
+					<div id="contentArea">
+						@RenderBody()
+					</div>
+				</main>
+			</div>
+		</div>
+	</div>
+
+	<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+	<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+	<script src="~/lib/jquery/dist/jquery.min.js"></script>
+	<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+	<script src="~/js/site.js" asp-append-version="true"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+	<script src="~/lib/ckeditor/ckeditor/ckeditor.js"></script>
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	@* <script src="~/js/_Layout.js"></script> *@
+
+	<script>
+		document.addEventListener("DOMContentLoaded", function () {
+		const sidebar = document.getElementById('sidebar');
+		const mainContent = document.getElementById('mainContent');
+		const toggleBtn = document.getElementById('sidebarToggle');
+
+		if (!sidebar || !mainContent || !toggleBtn) {
+		console.error("Sidebar, main content, or toggle button not found!");
+		return;
+		}
+
+		toggleBtn.addEventListener('click', function () {
+		if (sidebar.style.display === 'none') {
+		sidebar.style.display = 'block';
+		mainContent.classList.add('offset-md-2');
+		mainContent.classList.remove('col-md-12');
+		mainContent.classList.add('col-md-10');
+		} else {
+		sidebar.style.display = 'none';
+		mainContent.classList.remove('offset-md-2');
+		mainContent.classList.remove('col-md-10');
+		mainContent.classList.add('col-md-12');
+		}
+		});
+		});
+
+
+		var userRole = '@userRole';
+		 console.log("UserRole from Razor:", userRole);
+
+
+
+		$(document).on("click", "#loadCompany", function (e) {
+			e.preventDefault();
+
+			$("#contentArea").load("/Company/LoadCompanyPartial", function () {
+				bindCompanyFormSubmit(); // Re-bind after content is loaded
+			});
+		});
+
+		function bindCompanyFormSubmit() {
+			$("#addCompanyForm").submit(function (e) {
+				e.preventDefault();
+				var formData = new FormData(this);
+
+				$.ajax({
+					url: '/Company/AddCompany',
+					type: 'POST',
+					data: formData,
+					processData: false,
+					contentType: false,
+					success: function (response) {
+						if (response.success) {
+							alert("Company updated!");
+						} else {
+							alert("Error: " + response.error);
+						}
+					},
+					error: function () {
+						alert("Something went wrong.");
+					}
+				});
+			});
+		}
+
+		// dashboard todo link
+
+		$(document).ready(function () {
+			$('#loadDashboard').click(function (e) {
+				e.preventDefault();
+				$.ajax({
+					url: '/Todo/Dashboard',
+					type: 'GET',
+					success: function (data) {
+						$('#defaultContent').hide();
+						$('#contentArea').html(data).show();
+					},
+					error: function () {
+						alert('Failed to load dashboard.');
+					}
+				});
+			});
+		});
+
+		// customer link
+
+
+
+		$(document).ready(function () {
+			$('#loadCustomer').on('click', function (e) {
+				e.preventDefault();
+				$('#contentArea').load('/Customer/Customer');
+			});
+		});
+
+		// dropwdown addprofile/logout
+
+		document.addEventListener('DOMContentLoaded', function () {
+			const dropdownToggle = document.getElementById('dropdownMenuButton');
+
+			if (dropdownToggle) {
+				dropdownToggle.addEventListener('click', function () {
+					const form = document.getElementById('addLetterForm');
+					if (form) {
+						// Only hide the form, don't interfere with Bootstrap dropdown
+						form.style.display = 'none';
+						form.setAttribute('aria-hidden', 'true');
+					}
+
+
+
+				});
+			}
+		});
+
+
+
+		document.addEventListener("DOMContentLoaded", function () {
+			const normalizedRole = userRole?.toLowerCase(); // handle null/undefined
+			console.log("Normalized UserRole:", normalizedRole);
+
+			// Only hide sidebar nav items, not all nav items (including tabs)
+			document.querySelectorAll(".nav.flex-column .nav-item").forEach(item => item.style.display = "none");
+
+			if (normalizedRole === "supervisor") {
+				document.querySelectorAll(".supervisor").forEach(item => item.style.display = "block");
+			} else if (normalizedRole === "employee") {
+				document.querySelectorAll(".employee").forEach(item => item.style.display = "block");
+			} else if (normalizedRole === "user") {
+				document.querySelectorAll(".user").forEach(item => item.style.display = "block");
+			}
+		});
+
+	</script>
+	
+
+	@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
+
+

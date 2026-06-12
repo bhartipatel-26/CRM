@@ -1,0 +1,237 @@
+﻿@model List<CRM.Models.Employeedetail>
+@{
+	ViewBag.Title = "Employee";
+}
+@{
+	var role = ViewBag.CurrentUserRole as string;
+}
+
+@*  
+<div style="position: relative; height: 20px;">
+	<button id="toggleFormBtn" class="btn btn-primary mb-0  bg-warning  text-dark">Add Employee</button>
+</div>
+
+ *@
+
+ @if (role != "Supervisor")
+{
+	<!-- ✅ Only visible to non-supervisors -->
+	<div style="position: relative; height: 20px;">
+		<button id="toggleFormBtn" class="btn btn-primary mb-0 bg-warning text-dark">Add Employee</button>
+	</div>
+	<!-- Add Employee Form -->
+
+	<div class="modal fade" id="addEmployeeModal" tabindex="-1" aria-labelledby="addEmployeeModalLabel" aria-hidden="true">
+		<div class="modal-dialog modal-lg">
+			<form id="employeeForm" class="modal-content" asp-controller="Employee" method="post">
+				<div class="modal-header">
+					<h5 class="modal-title" id="addEmployeeModalLabel">Add Employee</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+				</div>
+
+				<div class="modal-body">
+					<input type="hidden" name="CompanyId" value="@ViewBag.CompanyId" />
+
+					<div class="row">
+						<div class="col-md-4 mb-2">
+							<label>First Name</label>
+							<input name="FirstName" class="form-control" required />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Last Name</label>
+							<input name="LastName" class="form-control" required />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label for="Role">Role</label>
+							<select id="Role" name="Role" class="form-control" required>
+								<option value="">-- Select Role --</option>
+								<option value="Supervisor">Supervisor</option>
+								<option value="Employee">Employee</option>
+							</select>
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>DOB</label>
+							<input name="DOB" class="form-control" type="date" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Mobile No</label>
+							<input name="Mobileno" class="form-control" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Email</label>
+							<input name="Email" class="form-control" type="email" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>City</label>
+							<input name="City" class="form-control" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>State</label>
+							<input name="State" class="form-control" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Country</label>
+							<input name="Countary" class="form-control" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Zip Code</label>
+							<input name="ZipCode" class="form-control" />
+						</div>
+						<div class="col-md-4 mb-2">
+							<label>Password</label>
+							<input type="password" name="Password" class="form-control" required />
+						</div>
+					</div>
+				</div>
+
+				<div class="modal-footer">
+					<button type="submit" class="btn btn-success">Save</button>
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+				</div>
+			</form>
+		</div>
+	</div>
+}
+
+<!-- Employee Table -->
+<table id="employeeTable" class="table table-bordered table-sm text-nowrap small" >
+	<thead>
+		<tr>
+			<th>First Name</th>
+			<th>Last Name</th>
+			<th>Mobile</th>
+			<th>Email</th>
+			<th>Role</th> <!-- 👈 Added -->
+			<th>DOB</th>
+			<th>City</th>
+			<th>State</th>
+			<th>Country</th>
+			@if (ViewBag.CurrentUserRole != "Supervisor")
+			{
+				<th>Action</th>
+			}
+		</tr>
+	</thead>
+	<tbody>
+		@foreach (var e in Model)
+		{
+			<tr data-userid="@e.UserId"
+				data-firstname="@e.FirstName"
+				data-lastname="@e.LastName"
+				data-dob="@e.DOB?.ToString("yyyy-MM-dd")"
+				data-city="@e.City"
+				data-mobileno="@e.Mobileno"
+				data-state="@e.State"
+				data-countary="@e.Countary"
+				data-zipcode="@e.ZipCode"
+				data-email="@e.Email"
+				data-Passward="@e.Password">
+
+				<td>@e.FirstName</td>
+				<td>@e.LastName</td>
+				<td>@e.Mobileno</td>
+				<td>@e.Email</td>
+				<td>@(ViewData[$"Role_{e.UserId}"] ?? "-")</td>
+				<td>@e.DOB?.ToString("yyyy-MM-dd")</td>
+				<td>@e.City</td>
+				<td>@e.State</td>
+				<td>@e.Countary</td>
+				
+					@if (ViewBag.CurrentUserRole != "Supervisor")
+                 {                  
+	                 <td>
+					<!-- ✏️ Edit Icon -->
+					<button class="btn btn-sm btn-warning btn-edit me-1" title="Edit">
+						<i class="bi bi-pencil"></i>
+					</button>
+
+					<!-- 🗑️ Delete Icon -->
+					<button class="btn btn-sm btn-danger btn-delete" data-userid="@e.UserId" title="Delete">
+						<i class="bi bi-trash"></i>
+					</button>
+
+				</td>
+				}
+			</tr>
+		}
+
+	</tbody>
+</table>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editEmployeeModal" tabindex="-1" aria-labelledby="editEmployeeModalLabel" aria-hidden="true">
+	<div class="modal-dialog">
+		<form id="updateEmployeeForm" class="modal-content" asp-controller="Employee" method="post">
+			<div class="modal-header">
+				<h5 class="modal-title">Update Employee</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+			<div class="modal-body">
+				<input type="hidden" name="UserId" id="editUserId" />
+				@*  <input type="hidden" name="Password" id="editPassword" /> *@
+				@* <div class="mb-2">
+                    <label>First Name</label>
+                    <input name="Password" id="editPassword" class="form-control" />
+                </div> *@
+
+
+				<div class="mb-2">
+					<label>First Name</label>
+					<input name="FirstName" id="editFirstName" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>Last Name</label>
+					<input name="LastName" id="editLastName" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>Email</label>
+					<input name="Email" id="editEmail" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>Mobile No</label>
+					<input name="Mobileno" id="editMobileno" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>DOB</label>
+					<input name="DOB" id="editDOB" class="form-control" type="date" />
+				</div>
+
+				<div class="mb-2">
+					<label>City</label>
+					<input name="City" id="editCity" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>State</label>
+					<input name="State" id="editState" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>Country</label>
+					<input name="Countary" id="editCountary" class="form-control" />
+				</div>
+
+				<div class="mb-2">
+					<label>Zip Code</label>
+					<input name="ZipCode" id="editZipCode" class="form-control" />
+				</div>
+			</div>
+			<div class="modal-footer">
+				<button type="submit" class="btn btn-success">Update</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+
+@section Scripts {
+	<script src="~/js/Employee.js"></script>
+}
+
+
+

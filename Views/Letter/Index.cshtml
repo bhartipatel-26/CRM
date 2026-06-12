@@ -1,0 +1,243 @@
+﻿@model List<Letter>
+
+@{
+	ViewData["Title"] = "Letters";
+}
+
+<h3>Letters</h3>
+
+<div class="d-flex justify-content-end mb-3 gap-2">
+	<button onclick="printSelectedLetters()" class="btn btn-outline-secondary">
+		<i class="bi bi-printer"></i> Print
+	</button>
+
+	<button class="btn btn-primary bg-warning text-dark" data-bs-toggle="modal" data-bs-target="#addLetterModal">
+		+ New Letter
+	</button>
+</div>
+
+<!-- Add Letter Modal -->
+<div class="modal fade" id="addLetterModal" tabindex="-1" aria-labelledby="addLetterModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<form asp-action="Create" method="post" class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="addLetterModalLabel">New Letter</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+
+			<div class="modal-body">
+				<div class="mb-2">
+					<label>Title</label>
+					<input name="Title" class="form-control" required />
+				</div>
+				<div class="mb-2">
+					<label>Description</label>
+					<textarea name="Description" id="DescriptionEditor" class="form-control" required></textarea>
+				</div>
+			</div>
+
+			<div class="modal-footer">
+				<button type="submit" class="btn btn-success">Submit</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<!-- Edit Letter Modal -->
+<div class="modal fade" id="editLetterModal" tabindex="-1" aria-labelledby="editLetterModalLabel" aria-hidden="true">
+	<div class="modal-dialog modal-lg">
+		<form id="editLetterForm" asp-action="Edit" method="post" class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="editLetterModalLabel">Edit Letter</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+			</div>
+
+			<div class="modal-body">
+				<input type="hidden" name="Id" id="editLetterId" />
+				<div class="mb-2">
+					<label>Title</label>
+					<input name="Title" id="editLetterTitle" class="form-control" required />
+				</div>
+				<div class="mb-2">
+					<label>Description</label>
+					<textarea name="Description" id="editDescriptionEditor" class="form-control" required></textarea>
+				</div>
+			</div>
+
+			<div class="modal-footer">
+				<button type="submit" class="btn btn-success">Save Changes</button>
+				<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<!-- Filter Tabs - Fixed Implementation -->
+@inject Microsoft.AspNetCore.Http.IHttpContextAccessor HttpContextAccessor
+@{
+	var currentStatus = HttpContextAccessor.HttpContext.Request.Query["status"].ToString();
+}
+
+<div class="mb-3">
+	<ul class="nav nav-tabs" id="statusTabs" role="tablist">
+		<li class="nav-item" role="presentation">
+			<a class="nav-link @(string.IsNullOrEmpty(currentStatus) || currentStatus != "archive" ? "active" : "")"
+			   href="?status=current"
+			   id="current-tab"
+			   role="tab"
+			   aria-controls="current"
+			   aria-selected="@(string.IsNullOrEmpty(currentStatus) || currentStatus != "archive" ? "true" : "false")">
+				Current
+			</a>
+		</li>
+		<li class="nav-item" role="presentation">
+			<a class="nav-link @(currentStatus == "archive" ? "active" : "")"
+			   href="?status=archive"
+			   id="archive-tab"
+			   role="tab"
+			   aria-controls="archive"
+			   aria-selected="@(currentStatus == "archive" ? "true" : "false")">
+				Archive
+			</a>
+		</li>
+	</ul>
+</div>
+
+<form asp-action="DeleteSelected" method="post" id="bulkDeleteForm">
+	<div id="letterTableContainer">
+		<table class="table table-bordered mt-4 table-sm text-nowrap small">
+			<thead>
+				<tr>
+					<th>
+						<div class="d-flex align-items-center">
+							<input type="checkbox" id="selectAll" class="me-2" /> All
+							<button type="button" class="btn btn-sm btn-danger ms-2" onclick="handleBulkDelete()">
+								Delete
+							</button>
+						</div>
+					</th>
+					<th>Title</th>
+					<th>Description</th>
+					<th>User Name</th>
+					<th>Full Name</th>
+					<th>Created On</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				@foreach (var letter in Model)
+				{
+					<tr>
+						<td>
+							<input type="checkbox" name="selectedIds" value="@letter.Id" class="selectItem" />
+						</td>
+						<td>@letter.Title</td>
+						<td>@(letter.Description?.Length > 100 ? letter.Description.Substring(0, 100) + "..." : letter.Description)</td>
+						<td>@letter.User?.UserName</td>
+						<td>@letter.User?.FullName</td>
+						<td>@letter.CreatedOn.ToString("yyyy-MM-dd")</td>
+						<td>
+							<!-- Edit Button -->
+							<button type="button" class="btn btn-sm btn-warning open-edit-modal"
+									data-id="@letter.Id"
+									data-title="@letter.Title"
+									data-description='@Html.Raw(letter.Description)'>
+								<i class="bi bi-pencil"></i>
+							</button>
+
+							<!-- Delete Button -->
+
+							<form action="@Url.Action("Delete", "Letter", new { id = letter.Id })"
+								  method="post"
+								  style="display:inline;"
+								  onsubmit="return confirm('Are you sure you want to delete this letter?');">
+								@Html.AntiForgeryToken()
+								<button type="submit" class="btn btn-sm btn-danger" title="Delete">
+									<i class="bi bi-trash"></i>
+								</button>
+							</form>
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+</form>
+
+@section Scripts {
+	<script>
+		// Add letter CKEditor
+		let ckEditorInstance;
+
+		$('#addLetterModal').on('shown.bs.modal', function () {
+			if (!ckEditorInstance) {
+				ckEditorInstance = CKEDITOR.replace('DescriptionEditor');
+			}
+		});
+
+		$('#addLetterModal').on('hidden.bs.modal', function () {
+			if (ckEditorInstance) {
+				ckEditorInstance.destroy(true);
+				ckEditorInstance = null;
+			}
+		});
+
+		$('form[asp-action="Create"]').on('submit', function () {
+			for (var instanceName in CKEDITOR.instances) {
+				CKEDITOR.instances[instanceName].updateElement();
+			}
+		});
+
+		// Edit letter CKEditor
+		let ckEditInstance;
+
+		$(document).ready(function () {
+			ckEditInstance = CKEDITOR.replace('editDescriptionEditor');
+		});
+
+		$(document).on('click', '.open-edit-modal', function () {
+			console.log("Edit icon clicked");
+
+			const id = $(this).data('id');
+			const title = $(this).data('title');
+			const description = $(this).data('description');
+
+			$('#editLetterId').val(id);
+			$('#editLetterTitle').val(title);
+			ckEditInstance.setData(description);
+
+			const modal = new bootstrap.Modal(document.getElementById('editLetterModal'));
+			modal.show();
+		});
+
+		$('#editLetterForm').on('submit', function () {
+			for (instance in CKEDITOR.instances) {
+				CKEDITOR.instances[instance].updateElement();
+			}
+		});
+
+		// Select all checkbox functionality
+		$('#selectAll').on('change', function () {
+			$('.selectItem').prop('checked', this.checked);
+		});
+
+		$(document).on('change', '.selectItem', function () {
+			const allChecked = $('.selectItem').length === $('.selectItem:checked').length;
+			$('#selectAll').prop('checked', allChecked);
+		});
+
+		function handleBulkDelete() {
+			const selected = $('.selectItem:checked').length;
+
+			if (selected === 0) {
+				alert("Please select at least one letter to delete.");
+				return;
+			}
+
+			if (confirm("Are you sure you want to delete the selected letters?")) {
+				$('#bulkDeleteForm').submit();
+			}
+		}
+	</script>
+}

@@ -1,0 +1,275 @@
+﻿@model IEnumerable<CRM.Models.Customer>
+@{
+    ViewBag.Title = "Customers";
+}
+@{
+    var userRole = ViewBag.UserRole?.ToString();
+}
+<h3>Customer List</h3>
+@if (userRole != "Employee")
+{
+<!-- Add Customer Button -->
+<div class="d-flex justify-content-end mb-3 ">
+    <button class="btn btn-primary bg-warning  text-dark" data-bs-toggle="modal" data-bs-target="#addCustomerModal">Add Customer</button>
+</div>
+}
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="addCustomerForm" class="modal-content" method="post">
+            <div class="modal-header">
+                <h5 class="modal-title">Add Customer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="CompanyId" value="@ViewBag.CompanyId" />
+                <div class="mb-3"><label>Name</label><input name="Name" class="form-control" required /></div>
+                <div class="mb-3"><label>Email</label><input name="Email" type="email" class="form-control" required /></div>
+                <div class="mb-3"><label>Phone</label><input name="Phone" class="form-control" /></div>
+                <div class="mb-3"><label>Address</label><input name="Address" class="form-control" /></div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success">Save</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Customer Table -->
+<table id="customerTable" class="table table-bordered table-sm text-nowrap small">
+    <thead class="table-light">
+        <tr>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Address</th>
+            @if (userRole != "Employee")
+            {
+                <th>Action</th>
+            }
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var customer in Model)
+        {
+            <tr data-id="@customer.Id"
+                data-name="@customer.Name"
+                data-email="@customer.Email"
+                data-phone="@customer.Phone"
+                data-address="@customer.Address">
+                <td>@customer.Name</td>
+                <td>@customer.Email</td>
+                <td>@customer.Phone</td>
+                <td>@customer.Address</td>
+                @if (userRole != "Employee") 
+                {
+                    <td>
+                    <button class="btn btn-sm btn-outline-primary edit-btn me-1" title="Edit"><i class="bi bi-pencil"></i></button>
+                    <button class="btn btn-sm btn-outline-danger delete-btn me-1" data-customerid="@customer.Id" title="Delete"><i class="bi bi-trash"></i></button>
+
+               
+                        <!-- Add Flag -->
+                    <button class="open-flag-panel"
+                            data-customerid="@customer.Id"
+                            data-flag="@customer.FlagNote"
+                            id="flagBtn-@customer.Id"
+                            title="Flag">
+                        <i class="bi bi-flag-fill @(string.IsNullOrEmpty(customer.FlagNote) ? "text-warning" : "text-success")"></i>
+
+                    </button>
+                    </td>
+                     }
+               
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Edit Customer Modal -->
+<div class="modal fade" id="editCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="editCustomerForm" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Customer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" id="editCustomerId" />
+                <div class="mb-3"><label>Name</label><input name="Name" id="editName" class="form-control" required /></div>
+                <div class="mb-3"><label>Email</label><input name="Email" id="editEmail" type="email" class="form-control" required /></div>
+                <div class="mb-3"><label>Phone</label><input name="Phone" id="editPhone" class="form-control" /></div>
+                <div class="mb-3"><label>Address</label><input name="Address" id="editAddress" class="form-control" /></div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-success">Update</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="flagCustomerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="flagCustomerForm" class="modal-content" style="background-color: #f8f1e7;">
+            <input type="hidden" name="CustomerId" id="flagCustomerId" />
+            <div class="modal-header" style="background-color: #3f51b5; color: white;">
+                <h5 class="modal-title">Flag Note</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img src="~/images/flagnoteimage.jpeg" alt="Flag" width="60" height="60" class="mb-3" />
+                <p class="text-muted">Add or update your flag note below.</p>
+
+                <input type="hidden" name="CustomerId" id="flagCustomerId" />
+                <div class="mb-3">
+                    <label for="flagNote" class="form-label"><strong>Note:</strong></label>
+                    <textarea name="Note" id="flagNote" class="form-control" rows="4" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="submit" id="saveFlagBtn" class="btn btn-success">Save</button>
+                <button type="button" id="deleteFlagBtn" class="btn btn-danger">Delete</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('#customerTable').DataTable();
+
+            // Add Customer
+                    $('#addCustomerForm').submit(function (e) {
+                e.preventDefault(); // Prevent form default POST
+
+                $.ajax({
+                    url: '/Customer/AddCustomer', // this matches your controller
+                    method: 'POST',
+                    data: $(this).serialize(),
+                    success: function (res) {
+                        if (res.success) {
+                            $('#addCustomerModal').modal('hide');
+                            $('#contentArea').load('/Customer/Customer'); // Refresh list
+                        } else {
+                            alert(res.message);
+                        }
+                    },
+                    error: function () {
+                        alert('Something went wrong while adding customer.');
+                    }
+                });
+            });
+        });
+
+            // Edit Fill
+            $(document).on('click', '.edit-btn', function () {
+                const row = $(this).closest('tr');
+                $('#editCustomerId').val(row.data('id'));
+                $('#editName').val(row.data('name'));
+                $('#editEmail').val(row.data('email'));
+                $('#editPhone').val(row.data('phone'));
+                $('#editAddress').val(row.data('address'));
+                $('#editCustomerModal').modal('show');
+            });
+
+            // Update Customer
+            $('#editCustomerForm').submit(function (e) {
+                e.preventDefault();
+                $.post('/Customer/UpdateCustomer', $(this).serialize(), function (res) {
+                    if (res.success) {
+                        $('#editCustomerModal').modal('hide');
+                        $('#contentArea').load('/Customer/Customer');
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+
+            // Delete Customer
+            $(document).on('click', '.delete-btn', function () {
+                const customerId = $(this).data('customerid');
+                if (confirm('Delete this customer?')) {
+                    $.post('/Customer/DeleteCustomer', { customerId }, function (res) {
+                        if (res.success) {
+                            alert(res.message);
+                            $('#contentArea').load('/Customer/Customer');
+                        } else {
+                            alert(res.message);
+                        }
+                    });
+                }
+            });
+
+
+                   $(document).ready(function () {
+            let currentFlagBtnId = "";
+
+            // Open Flag Modal
+            $(document).on('click', '.open-flag-panel', function () {
+                const customerId = $(this).data('customerid');
+                const flagNote = $(this).data('flag');
+                const hasFlag = flagNote && flagNote.trim() !== '';
+
+                currentFlagBtnId = `#flagBtn-${customerId}`; // store clicked button's ID
+
+                $('#flagCustomerId').val(customerId);
+                $('#flagNote').val(flagNote || '');
+
+                $('#saveFlagBtn').show();
+                $('#deleteFlagBtn').toggle(hasFlag); // Show only if flag exists
+
+                $('#flagCustomerModal').modal('show');
+            });
+
+            // Save Flag
+            $('#flagCustomerForm').submit(function (e) {
+                e.preventDefault();
+
+                $.post('/Customer/FlagCustomer', $(this).serialize(), function (res) {
+                    if (res.success) {
+                        $('#flagCustomerModal').modal('hide');
+
+                        // Update icon color to green
+                        $(`${currentFlagBtnId} i`)
+                            .removeClass('text-warning')
+                            .addClass('text-success');
+
+                        // Optionally update data-flag to the new value
+                        $(currentFlagBtnId).data('flag', $('#flagNote').val());
+                    } else {
+                        alert(res.message);
+                    }
+                });
+            });
+
+            // Delete Flag
+            $('#deleteFlagBtn').click(function () {
+                const customerId = $('#flagCustomerId').val();
+
+                if (confirm("Are you sure you want to delete this flag?")) {
+                    $.post('/Customer/DeleteFlag', { customerId }, function (res) {
+                        if (res.success) {
+                            $('#flagCustomerModal').modal('hide');
+
+                            // Update icon color to yellow
+                            $(`#flagBtn-${customerId} i`)
+                                .removeClass('text-success')
+                                .addClass('text-warning');
+
+                            // Also update data-flag
+                            $(`#flagBtn-${customerId}`).data('flag', '');
+                        } else {
+                            alert(res.message);
+                        }
+                    });
+                }
+            });
+        });
+
+
+    </script>
+}
